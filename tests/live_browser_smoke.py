@@ -39,7 +39,11 @@ def fixture_smoke():
                 "owner_id": "research-owner",
                 "depends_on": ["data"],
                 "evidence": {
-                    "checks": {"input_integrity": {"status": "verified", "source": "data-owner"}, "historical_pit": {"status": "missing"}, "independent_review": {"status": "not_applicable"}}
+                    "checks": {
+                        "input_integrity": {"status": "verified", "source": "data-owner"},
+                        "historical_pit": {"status": "missing"},
+                        "independent_review": {"status": "not_applicable"},
+                    }
                 },
                 "recovery": {
                     "code": "pit_missing",
@@ -97,7 +101,12 @@ def fixture_smoke():
                             "step_id": "review",
                             "created": "2026-11-07T00:01:00Z",
                         },
-                        {"seq": 2, "type": "future.event_code", "step_id": "review", "created": "2026-11-07T00:02:00Z"}
+                        {
+                            "seq": 2,
+                            "type": "future.event_code",
+                            "step_id": "review",
+                            "created": "2026-11-07T00:02:00Z",
+                        },
                     ]
                 }
             else:
@@ -139,16 +148,24 @@ def fixture_smoke():
             expect(page.locator("#workflow-technical")).to_have_attribute("open", "")
             assert page.locator("#detail img").count() == 0
             assert page.locator(".live-layer").count() == 2
-            expect(page.locator(".live-next-action")).to_contain_text("Responsible system: Research")
-            expect(page.locator(".live-next-action")).to_contain_text("Recorded missing evidence: Historical point-in-time")
-            expect(page.locator(".live-next-action")).to_contain_text("Recorded evidence not applicable: Independent review")
+            expect(page.locator(".live-next-action")).to_contain_text(
+                "Responsible system: Research"
+            )
+            expect(page.locator(".live-next-action")).to_contain_text(
+                "Recorded missing evidence: Historical point-in-time"
+            )
+            expect(page.locator(".live-next-action")).to_contain_text(
+                "Recorded evidence not applicable: Independent review"
+            )
             # Do not infer absent dimensions to be missing.
             assert "Economic conclusion" not in page.locator(".live-next-action").inner_text()
             page.locator(".live-step").nth(0).click()
             page.locator("#inspect-next-step").click()
             expect(page.locator(".live-step").nth(1)).to_have_attribute("aria-pressed", "true")
             assert page.evaluate("document.activeElement.id") == "step-evidence"
-            page.wait_for_function("document.getElementById('step-evidence').getBoundingClientRect().top >= 0 && document.getElementById('step-evidence').getBoundingClientRect().top < 50")
+            page.wait_for_function(
+                "document.getElementById('step-evidence').getBoundingClientRect().top >= 0 && document.getElementById('step-evidence').getBoundingClientRect().top < 50"
+            )
             page.locator("#event-history > summary").click()
             expect(page.locator(".live-events")).to_contain_text("Step is blocked")
             expect(page.locator(".live-events")).to_contain_text("Recorded workflow event")
@@ -162,20 +179,27 @@ def fixture_smoke():
             expect(page.locator(".live-check")).to_have_count(6)
             # Every registered kind identifies its owning system, not its execution ID.
             for kind, label in [
-                ("raw_observation", "Market Data"), ("data", "Market Data"),
-                ("codex_task", "Research"), ("native_session", "Research"),
-                ("research_snapshot", "Research"), ("runtime", "Backtest Runtime"),
-                ("report", "Reports"), ("future_adapter", "Unknown"),
+                ("raw_observation", "Market Data"),
+                ("data", "Market Data"),
+                ("codex_task", "Research"),
+                ("native_session", "Research"),
+                ("research_snapshot", "Research"),
+                ("runtime", "Backtest Runtime"),
+                ("report", "Reports"),
+                ("future_adapter", "Unknown"),
             ]:
                 workflow["steps"][1]["kind"] = kind
                 page.locator("#refresh").click()
-                expect(page.locator(".live-next-action")).to_contain_text(f"Responsible system: {label}")
+                expect(page.locator(".live-next-action")).to_contain_text(
+                    f"Responsible system: {label}"
+                )
                 assert "research-owner" not in page.locator(".live-next-action").inner_text()
             workflow["steps"][1]["kind"] = "research"
             # Approval blockers have WAITING steps; guidance must still be prominent.
             workflow["steps"][1]["status"] = "waiting"
             workflow["steps"][1]["recovery"] = {
-                "code": "approval_required", "actions": ["approve_exact_plan"],
+                "code": "approval_required",
+                "actions": ["approve_exact_plan"],
                 "requires_operator": True,
             }
             page.locator("#refresh").click()
