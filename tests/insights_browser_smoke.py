@@ -117,28 +117,51 @@ def main():
     }
 
     financial_before = {
-        "result_id": "1" * 64, "owner": "quant-research", "source_revision": "a" * 40,
-        "report_sha256": "b" * 64, "evidence_class": "synthetic", "admission_status": "blocked",
-        "execution_status": "succeeded", "basis": {"data_sha256": "c" * 64},
+        "result_id": "1" * 64,
+        "owner": "quant-research",
+        "source_revision": "a" * 40,
+        "report_sha256": "b" * 64,
+        "evidence_class": "synthetic",
+        "admission_status": "blocked",
+        "execution_status": "succeeded",
+        "basis": {"data_sha256": "c" * 64},
         "metrics": {"total_return": 0.1, "sharpe": None},
     }
-    financial_after = dict(financial_before, result_id="2" * 64, metrics={"total_return": 0.12, "sharpe": None})
+    financial_after = dict(
+        financial_before, result_id="2" * 64, metrics={"total_return": 0.12, "sharpe": None}
+    )
     payloads["/v1/economic-results"] = {
-        "schema": "quant.economic_result_list.v1", "total": 2,
-        "results": [{"snapshot_sha256": "3" * 64, "result": financial_before},
-                    {"snapshot_sha256": "4" * 64, "result": financial_after}],
+        "schema": "quant.economic_result_list.v1",
+        "total": 2,
+        "results": [
+            {"snapshot_sha256": "3" * 64, "result": financial_before},
+            {"snapshot_sha256": "4" * 64, "result": financial_after},
+        ],
     }
     payloads["/v1/economic-compare"] = {
-        "schema": "quant.economic_comparison.v1", "status": "comparable", "reasons": [],
+        "schema": "quant.economic_comparison.v1",
+        "status": "comparable",
+        "reasons": [],
         "input_pins": {"before_sha256": "3" * 64, "after_sha256": "4" * 64},
         "metrics": {"total_return": {"before": 0.1, "after": 0.12, "delta": 0.02}},
-        "provenance_verified": False, "research_validated": False,
+        "provenance_verified": False,
+        "research_validated": False,
     }
 
     payloads["/v1/workflows/workflow-1/recheck"] = {
-        "schema": "quant.workflow_recheck.v1", "workflow_id": "workflow-1",
-        "requirements_met": False, "new_plan_required": True, "approval_required": True,
-        "blockers": [{"step_id": "compute", "dimension": "historical_pit", "status": "verified", "applicability_code": "EXPIRED"}],
+        "schema": "quant.workflow_recheck.v1",
+        "workflow_id": "workflow-1",
+        "requirements_met": False,
+        "new_plan_required": True,
+        "approval_required": True,
+        "blockers": [
+            {
+                "step_id": "compute",
+                "dimension": "historical_pit",
+                "status": "verified",
+                "applicability_code": "EXPIRED",
+            }
+        ],
     }
 
     class Handler(SimpleHTTPRequestHandler):
@@ -157,7 +180,10 @@ def main():
             if self.headers.get("Authorization") != "Bearer fixture-token":
                 self.send_error(401)
                 return
-            if state["delay"] == url.path and (state["delay_offset"] is None or parse_qs(url.query).get("offset") == [state["delay_offset"]]):
+            if state["delay"] == url.path and (
+                state["delay_offset"] is None
+                or parse_qs(url.query).get("offset") == [state["delay_offset"]]
+            ):
                 state["entered"].set()
                 state["release"].wait(5)
             if url.path == "/v1/workflows":
@@ -174,7 +200,18 @@ def main():
                 payload = payloads[url.path]
                 if url.path == "/v1/economic-results" and state["economic_pages"]:
                     if parse_qs(url.query).get("offset") == ["100"]:
-                        payload = dict(payload, results=[payload["results"][1], {"snapshot_sha256": "5" * 64, "result": dict(financial_before, result_id="6" * 64)}], total=3, next_offset=None)
+                        payload = dict(
+                            payload,
+                            results=[
+                                payload["results"][1],
+                                {
+                                    "snapshot_sha256": "5" * 64,
+                                    "result": dict(financial_before, result_id="6" * 64),
+                                },
+                            ],
+                            total=3,
+                            next_offset=None,
+                        )
                     else:
                         payload = dict(payload, total=3, next_offset=100)
                 if url.path == "/v1/history" and parse_qs(url.query).get("offset") == ["50"]:
@@ -254,13 +291,21 @@ def main():
             page.locator("#economic-load").click()
             expect(page.locator("#economic-result")).to_contain_text("0.02")
             expect(page.locator("#economic-result")).to_contain_text("Unknown")
-            payloads["/v1/economic-compare"].update(status="not_comparable", reasons=["MISSING_BASIS:data_sha256"], metrics={})
+            payloads["/v1/economic-compare"].update(
+                status="not_comparable", reasons=["MISSING_BASIS:data_sha256"], metrics={}
+            )
             page.locator("#economic-load").click()
-            expect(page.locator("#economic-result")).to_contain_text("Missing comparison basis: Data SHA-256")
+            expect(page.locator("#economic-result")).to_contain_text(
+                "Missing comparison basis: Data SHA-256"
+            )
             expect(page.locator("#economic-result")).to_contain_text("0.12")
             expect(page.locator("#economic-result")).to_contain_text("Unknown")
             cached_results = payloads["/v1/economic-results"]
-            payloads["/v1/economic-results"] = {"schema": "quant.economic_result_list.v1", "total": 0, "results": []}
+            payloads["/v1/economic-results"] = {
+                "schema": "quant.economic_result_list.v1",
+                "total": 0,
+                "results": [],
+            }
             page.locator("#economicList-load").click()
             expect(page.locator("#economicList-result")).to_contain_text("No imported results")
             expect(page.locator("#economic-load")).to_be_disabled()
@@ -329,7 +374,14 @@ def main():
                 page.locator("#disconnect").click()
                 state["release"].set()
                 page.wait_for_timeout(200)
-                for result in ("compare", "history", "impact", "evaluation", "economicList", "economic"):
+                for result in (
+                    "compare",
+                    "history",
+                    "impact",
+                    "evaluation",
+                    "economicList",
+                    "economic",
+                ):
                     expect(page.locator(f"#{result}-result")).to_be_empty()
                 expect(page.locator("#compare-before")).to_have_value("")
                 expect(page.locator("#economic-before option")).to_have_count(1)
