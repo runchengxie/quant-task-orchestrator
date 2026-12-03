@@ -10,6 +10,8 @@ from pathlib import Path
 
 from .contracts import canonical, digest, exact, identifier
 from .evidence import project_evidence
+from .handoffs import SCHEMA as HANDOFF_SCHEMA
+from .handoffs import HandoffStore
 from .metrics import step_metrics
 from .recovery import recovery_for
 
@@ -21,7 +23,7 @@ def now():
     return datetime.now(UTC).isoformat()
 
 
-class Store:
+class Store(HandoffStore):
     def __init__(self, path, *, readonly=False):
         self.path = Path(path).absolute()
         self.readonly = readonly
@@ -70,6 +72,8 @@ class Store:
                     event_id TEXT UNIQUE, hash TEXT, type TEXT NOT NULL, step_id TEXT,
                     created TEXT NOT NULL);
             """)
+        if not readonly:
+            self.db.executescript(HANDOFF_SCHEMA)
         self.db.row_factory = sqlite3.Row
 
     def __enter__(self):

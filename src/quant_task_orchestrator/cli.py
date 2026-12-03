@@ -289,6 +289,14 @@ def main(argv=None):
     evaluation_input.add_argument("--reference", action="store_true")
     evaluation.add_argument("--output", type=Path)
     commands.add_parser("evaluations")
+    card = commands.add_parser("card", help="Explicit local task ownership and handoffs")
+    card.add_argument("action", choices=("create", "show", "claim", "progress", "submit", "accept", "reject", "recover"))
+    card.add_argument("card_id")
+    card.add_argument("--actor")
+    card.add_argument("--token")
+    card.add_argument("--input", type=Path)
+    card.add_argument("--reason")
+    card.add_argument("--generation", type=int)
     _operations_parsers(commands)
     args = parser.parse_args(argv)
     try:
@@ -309,6 +317,24 @@ def main(argv=None):
             "health",
         }:
             result = _independent_operation(args)
+        elif args.command == "card":
+            if args.database is None:
+                raise ValueError("DATABASE_REQUIRED")
+            with Store(args.database, readonly=args.action == "show") as store:
+                if args.action == "show":
+                    result = store.card(args.card_id)
+                elif args.action == "create":
+                    body = read_json(args.input)
+                    from .contracts import exact
+                    exact(body, {"title", "criteria", "reviewer"})
+                    result = store.create_card(args.card_id, **body)
+                elif args.action == "claim":
+                    result = store.claim_card(args.card_id, args.actor)
+                elif args.action in {"progress", "submit"}:
+                    result = store.card_action(args.card_id, args.actor, args.token, args.action, read_json(args.input))
+                else:
+                    result = store.review_card(args.card_id, args.actor, args.action, args.reason,
+                                               args.generation)
         elif args.command == "agent-eval-plan":
             from .agent_eval_plan import build_agent_evaluation_plan
 

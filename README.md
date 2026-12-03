@@ -9,6 +9,8 @@ a CLI, terminal UI and local JSON API.
 The coordinator owns the workflow. **Runtime owns execution; Research owns
 admission, evidence and promotion.** A successful backtest never approves a strategy.
 
+- Opt-in [durable agent handoffs](docs/agent-handoffs.md): fenced local claims, receipts and explicit review.
+
 ## Current scope
 
 - SQLite workflows and DAG dependencies, explicit plan-hash approvals and audit events.
