@@ -195,6 +195,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path)
     commands = parser.add_subparsers(dest="command", required=True)
+    batch = commands.add_parser("factor-plan", help="Plan existing Research campaigns")
+    batch.add_argument("--config", required=True, type=Path)
+    batch.add_argument("--output", required=True, type=Path)
+    batch.add_argument("--key", required=True)
+    batch.add_argument("--adapter", required=True, action="append")
     plan = commands.add_parser("plan")
     plan.add_argument("--workflow", required=True, type=Path)
     plan.add_argument("--config", required=True, type=Path)
@@ -397,8 +402,13 @@ def main(argv=None):
                         "fault_injection_tested": False,
                     }
                 )
-        elif args.command == "plan":
-            result = build_plan(read_json(args.workflow), read_json(args.config))
+        elif args.command in {"plan", "factor-plan"}:
+            if args.command == "factor-plan":
+                from .contracts import build_factor_plan
+
+                result = build_factor_plan(read_json(args.config), args.key, args.adapter)
+            else:
+                result = build_plan(read_json(args.workflow), read_json(args.config))
             if args.output:
                 # Plans contain private configuration locators. Never overwrite evidence.
                 with args.output.open("x", encoding="utf-8") as target:

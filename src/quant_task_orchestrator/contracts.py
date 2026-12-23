@@ -316,3 +316,25 @@ def verify_bindings(plan):
                 raise ValueError("OWNER_BINDING_CHANGED")
     for skill in plan["skills"]:
         lock_skill(skill)
+
+
+def build_factor_plan(config, key, names):
+    """Plan independent reconciliations for previously admitted Research proposals."""
+    steps = []
+    seen = set()
+    for name in names:
+        identifier(name)
+        adapter = config["adapters"].get(name)
+        if not isinstance(adapter, dict) or adapter.get("kind") != "research":
+            raise ValueError("RESEARCH_ADAPTER_REQUIRED")
+        proposal = identifier(adapter.get("proposal_id"))
+        if proposal in seen:
+            raise ValueError("DUPLICATE_FACTOR_PROPOSAL")
+        seen.add(proposal)
+        steps.append({"id": name, "adapter": name, "depends_on": [], "skills": []})
+    return build_plan({
+        "schema": "quant.workflow.v1",
+        "idempotency_key": key,
+        "title": "Factor campaign reconciliation",
+        "steps": steps,
+    }, config)
