@@ -1,5 +1,7 @@
 # Setup and synthetic quickstart
 
+[批量任务中文说明](setup.zh-CN.md)
+
 Use Python 3.12+ on Linux. Install the package into an isolated environment with
 `python -m pip install .`, or use `PYTHONPATH=src python -m quant_task_orchestrator`
 from a checkout without installing dependencies. Build tooling is pinned in
@@ -65,3 +67,11 @@ python -m http.server 8891 --bind 127.0.0.1 --directory site
 Open `http://127.0.0.1:8891/`. The static page needs no build step or credentials.
 Language selection persists in local browser storage when available. Simulated
 workflow controls and filtering work offline. Publishing uploads only `site/`.
+
+## Batch reconciliation for factor studies
+
+Use one Research adapter per existing approved proposal. For example,
+`quant-task factor-plan --config CONFIG --key study-v1 --adapter daily --adapter fusion --output PLAN`
+creates a pinned plan with independent steps. The standard submit, approve
+and run commands still apply. The command rejects duplicate proposals and
+non-Research adapters. It creates no proposal, training job or production schedule.
